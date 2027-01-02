@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Form Agenda Pekerjaan</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; padding: 20px; background: #f3f4f6; color: #111827; }
+    .card {
+      max-width: 820px; margin: 0 auto; background: #fff;
+      padding: 24px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 22px; }
+    .btn-settings {
+      background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
+      padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-settings:hover { background: #e2e8f0; }
+
+    /* Modal Pengaturan */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 560px; background: #fff; border-radius: 12px;
+      padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { margin: 0; font-size: 17px; }
+    .btn-close {
+      background: transparent; color: #64748b; border: none;
+      font-size: 20px; line-height: 1; padding: 4px 8px; cursor: pointer;
+    }
+    .btn-close:hover { color: #0f172a; }
+    .cfg-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .modal-actions {
+      display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;
+    }
+
+    details.parser {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 18px;
+    }
+    details summary { cursor: pointer; font-weight: 700; font-size: 14px; color: #0f172a; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .col-2 { grid-column: span 2; }
+    .col-3 { grid-column: span 3; }
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; }
+      .col-2, .col-3 { grid-column: span 1; }
+    }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #374151; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #d1d5db;
+      border-radius: 8px; font-size: 14px; background: #fff; outline: none;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .parse-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button {
+      border: none; padding: 11px 18px; border-radius: 8px;
+      font-size: 14px; font-weight: 600; cursor: pointer; color: #fff;
+    }
+    .btn-parse { background: #7c3aed; padding: 9px 14px; font-size: 13px; }
+    .btn-parse:hover { background: #6d28d9; }
+    .btn-clear-paste { background: #94a3b8; padding: 9px 14px; font-size: 13px; }
+    .btn-clear-paste:hover { background: #64748b; }
+    .btn-auto { background: #0f766e; }
+    .btn-auto:hover { background: #115e59; }
+    .btn-reset { background: #6b7280; }
+    .btn-reset:hover { background: #4b5563; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    #status { margin-top: 12px; font-size: 13px; font-weight: 600; color: #059669; min-height: 20px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>Form Agenda Pekerjaan</h1>
+      <button type="button" class="btn-settings" id="btnOpenCfg">⚙️ Pengaturan</button>
+    </div>
+
+    <details class="parser" open>
+      <summary>Auto-Fill dari Teks WA (PSB)</summary>
+      <div style="margin-top: 10px;">
+        <label for="rawWa">Tempel teks formulir PSB dari WhatsApp</label>
+        <textarea id="rawWa" placeholder="Contoh:&#10;Nama: khoirun nisa&#10;Nik: 3674046009890007&#10;No wa: 0895622038714&#10;Alamat: perum muslim regncy 2 no B3&#10;paket: 15mps"></textarea>
+        <div class="parse-actions">
+          <button type="button" class="btn-parse" id="btnParse">Parse & Isi Form</button>
+          <button type="button" class="btn-clear-paste" id="btnClearPaste">Hapus Teks WA</button>
+        </div>
+      </div>
+    </details>
+
+    <div class="grid">
+      <div>
+        <label for="jenis">Jenis Pekerjaan</label>
+        <select id="jenis">
+          <option value="PSB">PSB</option>
+          <option value="Maintent">Maintent</option>
+          <option value="Dismentel">Dismentel</option>
+          <option value="Relokasi">Relokasi</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="kebutuhan">Kebutuhan</label>
+        <input type="text" id="kebutuhan" placeholder="Masukkan kebutuhan">
+      </div>
+
+      <div>
+        <label for="tanggal">Tanggal</label>
+        <input type="date" id="tanggal">
+      </div>
+
+      <div>
+        <label for="nama">Nama Client</label>
+        <input type="text" id="nama" placeholder="Nama lengkap client">
+      </div>
+
+      <div>
+        <label for="hp">No HP (62)</label>
+        <input type="text" id="hp" placeholder="628xxxxxxxxxx">
+      </div>
+
+      <div>
+        <label for="nik">No NIK</label>
+        <input type="text" id="nik" placeholder="16 digit NIK">
+      </div>
+
+      <div class="col-2">
+        <label for="alamat">Alamat</label>
+        <input type="text" id="alamat" placeholder="Alamat lengkap">
+      </div>
+
+      <div>
+        <label for="paket">Paket</label>
+        <input type="text" id="paket" list="list-paket" placeholder="Klik pilih / kosongkan">
+      </div>
+
+      <datalist id="list-paket">
+        <option value="10 Mbps Rp165.000">
+        <option value="10 Mbps Rp175.000">
+        <option value="15 Mbps Rp165.000">
+        <option value="15 Mbps Rp175.000">
+        <option value="25 Mbps Rp225.000">
+        <option value="35 Mbps Rp265.000">
+      </datalist>
+
+      <div class="col-3">
+        <label for="map">Link Map</label>
+        <input type="text" id="map" placeholder="https://maps.google.com/...">
+      </div>
+
+      <div>
+        <label for="teknisi1">Teknisi 1</label>
+        <input type="text" id="teknisi1" list="list-teknisi" placeholder="Pilih / ketik nama">
+      </div>
+
+      <div>
+        <label for="teknisi2">Teknisi 2</label>
+        <input type="text" id="teknisi2" list="list-teknisi" placeholder="Opsional">
+      </div>
+
+      <div>
+        <label for="teknisi3">Teknisi 3</label>
+        <input type="text" id="teknisi3" list="list-teknisi" placeholder="Opsional">
+      </div>
+
+      <datalist id="list-teknisi">
+        <option value="Danang Kristianto">
+        <option value="Muhammad Rival">
+        <option value="PKL">
+      </datalist>
+
+      <div>
+        <label for="keterangan">Keterangan</label>
+        <select id="keterangan">
+          <option value="Berhasil">Berhasil</option>
+          <option value="Pending">Pending</option>
+          <option value="Belum di exsekusi">Belum di exsekusi</option>
+          <option value="Cancel">Cancel</option>
+        </select>
+      </div>
+
+      <div class="col-2">
+        <label for="kendala">Kendala / Evaluasi</label>
+        <input type="text" id="kendala" placeholder="Catatan kendala atau evaluasi">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn-auto" id="btnKirim">Kirim Otomatis ke Sheet</button>
+      <button type="button" class="btn-reset" id="btnReset">Bersihkan Form</button>
+    </div>
+
+    <div id="status"></div>
+  </div>
+
+  <!-- Pop-up Pengaturan Spreadsheet -->
+  <div class="modal-backdrop" id="cfgModal" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Pengaturan Spreadsheet & Sheet</h2>
+        <button type="button" class="btn-close" id="btnCloseCfg" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="cfg-grid">
+        <div>
+          <label for="sheetUrl">Link / ID Spreadsheet</label>
+          <input type="text" id="sheetUrl" placeholder="Tempel link docs.google.com/spreadsheets/d/... atau ID">
+        </div>
+        <div>
+          <label for="sheetName">Nama Sheet (Bulan)</label>
+          <input type="text" id="sheetName" placeholder="Contoh: JANUARI 2027">
+        </div>
+        <div>
+          <label for="scriptUrl">Web App URL (Apps Script)</label>
+          <input type="text" id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-auto" id="btnSaveCfg">Simpan & Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "agenda_sheet_cfg_v1";
+    const PAKET_OPTIONS = [
+      "10 Mbps Rp165.000",
+      "10 Mbps Rp175.000",
+      "15 Mbps Rp165.000",
+      "15 Mbps Rp175.000",
+      "25 Mbps Rp225.000",
+      "35 Mbps Rp265.000"
+    ];
+
+    const cfgModal = document.getElementById("cfgModal");
+    function openCfg() { cfgModal.classList.add("open"); cfgModal.setAttribute("aria-hidden", "false"); }
+    function closeCfg() { cfgModal.classList.remove("open"); cfgModal.setAttribute("aria-hidden", "true"); }
+
+    document.getElementById("btnOpenCfg").addEventListener("click", openCfg);
+    document.getElementById("btnCloseCfg").addEventListener("click", closeCfg);
+    cfgModal.addEventListener("click", (e) => { if (e.target === cfgModal) closeCfg(); });
+    document.getElementById("btnSaveCfg").addEventListener("click", () => {
+      saveConfig();
+      closeCfg();
+      tampilStatus("✓ Pengaturan spreadsheet tersimpan.", false);
+    });
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const cfg = JSON.parse(raw);
+        if (cfg.sheetUrl) document.getElementById("sheetUrl").value = cfg.sheetUrl;
+        if (cfg.sheetName) document.getElementById("sheetName").value = cfg.sheetName;
+        if (cfg.scriptUrl) document.getElementById("scriptUrl").value = cfg.scriptUrl;
+      } catch (e) {}
+    }
+
+    function saveConfig() {
+      const cfg = {
+        sheetUrl: document.getElementById("sheetUrl").value.trim(),
+        sheetName: document.getElementById("sheetName").value.trim(),
+        scriptUrl: document.getElementById("scriptUrl").value.trim()
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    }
+
+    ["sheetUrl", "sheetName", "scriptUrl"].forEach(id => {
+      document.getElementById(id).addEventListener("input", saveConfig);
+    });
+
+    function extractSpreadsheetId(input) {
+      const s = (input || "").trim();
+      const match = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      return match ? match[1] : s;
+    }
+
+    function val(id) {
+      return (document.getElementById(id).value || "").replace(/[\t\r\n]+/g, " ").trim();
+    }
+
+    function formatTanggal(tgl) {
+      if (!tgl) return "";
+      const p = tgl.split("-");
+      return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : tgl;
+    }
+
+    function tampilStatus(pesan, isError) {
+      const el = document.getElementById("status");
+      el.style.color = isError ? "#dc2626" : "#059669";
+      el.textContent = pesan;
+    }
+
+    function normalizeHp(raw) {
+      let digits = (raw || "").replace(/\D+/g, "");
+      if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+      else if (digits.startsWith("8")) digits = "62" + digits;
+      return digits;
+    }
+
+    function matchPaket(raw) {
+      const cleaned = (raw || "").toLowerCase().replace(/\s+/g, " ").trim();
+      if (!cleaned) return { value: "", ambiguous: false };
+
+      const exact = PAKET_OPTIONS.find(p => p.toLowerCase() === cleaned);
+      if (exact) return { value: exact, ambiguous: false };
+
+      const mbpsMatch = cleaned.match(/(\d+)\s*m(?:bps|ps)?/);
+      if (mbpsMatch) {
+        const speed = mbpsMatch[1];
+        const candidates = PAKET_OPTIONS.filter(p => p.startsWith(speed + " Mbps"));
+        if (candidates.length === 1) return { value: candidates[0], ambiguous: false };
+        if (candidates.length > 1) return { value: candidates[0], ambiguous: true };
+      }
+
+      return { value: raw.trim(), ambiguous: false };
+    }
+
+    function parseWaForm(text) {
+      const lines = (text || "").split(/\r?\n/);
+      const data = { nama: "", nik: "", hp: "", alamat: "", paket: "", map: "" };
+      let note = "";
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+
+        const urlMatch = trimmed.match(/(https?:\/\/(?:www\.)?(?:maps\.google\.[^\s]+|goo\.gl\/maps\/[^\s]+|maps\.app\.goo\.gl\/[^\s]+))/i);
+        if (urlMatch && !data.map) {
+          data.map = urlMatch[1];
+        }
+
+        const colonIdx = trimmed.indexOf(":");
+        if (colonIdx === -1) continue;
+
+        const key = trimmed.slice(0, colonIdx).toLowerCase().replace(/[^a-z0-9]/g, "");
+        const value = trimmed.slice(colonIdx + 1).trim();
+
+        if (key === "nama" || key === "namaclient" || key === "namapelanggan") {
+          data.nama = value;
+        } else if (key === "nik" || key === "nonik") {
+          data.nik = value.replace(/\D+/g, "") || value;
+        } else if (key === "nowa" || key === "nohp" || key === "hp" || key === "wa" || key === "telepon" || key === "telp") {
+          data.hp = normalizeHp(value);
+        } else if (key === "alamat" || key === "almt") {
+          data.alamat = value;
+        } else if (key === "paket" || key === "speed") {
+          const res = matchPaket(value);
+          data.paket = res.value;
+          if (res.ambiguous) {
+            note = " (Paket " + value + " punya 2 harga, cek kembali di kolom Paket)";
+          }
+        } else if (key === "map" || key === "maps" || key === "shareloc" || key === "lokasi") {
+          data.map = value;
+        }
+      }
+
+      return { data, note };
+    }
+
+    document.getElementById("btnParse").addEventListener("click", function() {
+      const raw = document.getElementById("rawWa").value;
+      if (!raw.trim()) {
+        tampilStatus("Tempel dulu teks formulir WA di kotak Auto-Fill.", true);
+        return;
+      }
+
+      const { data, note } = parseWaForm(raw);
+      document.getElementById("jenis").value = "PSB";
+      if (data.nama) document.getElementById("nama").value = data.nama;
+      if (data.nik) document.getElementById("nik").value = data.nik;
+      if (data.hp) document.getElementById("hp").value = data.hp;
+      if (data.alamat) document.getElementById("alamat").value = data.alamat;
+      if (data.paket) document.getElementById("paket").value = data.paket;
+      if (data.map) document.getElementById("map").value = data.map;
+
+      tampilStatus("✓ Form terisi otomatis dari teks WA." + note, false);
+    });
+
+    document.getElementById("btnClearPaste").addEventListener("click", function() {
+      document.getElementById("rawWa").value = "";
+      tampilStatus("Kotak teks WA dibersihkan.", false);
+    });
+
+    function collectPayload() {
+      return {
+        spreadsheetId: extractSpreadsheetId(document.getElementById("sheetUrl").value),
+        sheetName: val("sheetName") || "Sheet1",
+        jenis: val("jenis"),
+        kebutuhan: val("kebutuhan"),
+        nama: val("nama"),
+        alamat: val("alamat"),
+        hp: val("hp"),
+        map: val("map"),
+        nik: val("nik"),
+        paket: val("paket"),
+        teknisi1: val("teknisi1"),
+        teknisi2: val("teknisi2"),
+        teknisi3: val("teknisi3"),
+        tanggal: formatTanggal(val("tanggal")),
+        keterangan: val("keterangan"),
+        kendala: val("kendala")
+      };
+    }
+
+    document.getElementById("btnKirim").addEventListener("click", async function() {
+      saveConfig();
+      const scriptUrl = document.getElementById("scriptUrl").value.trim();
+      if (!scriptUrl) {
+        openCfg();
+        tampilStatus("Isi Web App URL (Apps Script) dulu di Pengaturan.", true);
+        return;
+      }
+      if (!scriptUrl.includes("script.google.com/macros/s/") || !scriptUrl.endsWith("/exec")) {
+        openCfg();
+        tampilStatus("Web App URL salah! Harus URL Apps Script yang berakhiran /exec (bukan link Spreadsheet).", true);
+        return;
+      }
+
+      const btn = this;
+      btn.disabled = true;
+      tampilStatus("Mengirim ke Google Sheets...", false);
+
+      const payload = collectPayload();
+      try {
+        await fetch(scriptUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        tampilStatus("✓ Terkirim ke sheet \"" + payload.sheetName + "\". Cek baris terbaru di Spreadsheet.", false);
+      } catch (err) {
+        tampilStatus("Gagal kirim otomatis. Periksa koneksi atau Web App URL di Pengaturan.", true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btnReset").addEventListener("click", function() {
+      ["kebutuhan","tanggal","nama","hp","nik","alamat","paket","map","teknisi1","teknisi2","teknisi3","kendala"]
+        .forEach(id => document.getElementById(id).value = "");
+      document.getElementById("jenis").selectedIndex = 0;
+      document.getElementById("keterangan").selectedIndex = 0;
+      tampilStatus("Form dibersihkan (pengaturan sheet tetap tersimpan).", false);
+    });
+
+    loadConfig();
+  </script>
+</body>
+</html>
